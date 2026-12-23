@@ -57,7 +57,7 @@ You'll need basic programming knowledge, [Git](https://git-scm.com/downloads), [
 
 ## MCP version
 
-This curriculum targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). MCP uses date-based protocol versions; see [specification versioning](https://modelcontextprotocol.io/specification/versioning) and [What's changed in MCP](./01-CoreConcepts/mcp-2026-07-28.md) for details.
+This curriculum targets [MCP specification 2026-07-28](https://modelcontextprotocol.io/specification/2026-07-28). MCP uses date-based protocol versions; see [specification versioning](https://modelcontextprotocol.io/specification/versioning) and [What's changed in MCP](https://github.com/microsoft/mcp-for-beginners/blob/main/01-CoreConcepts/mcp-2026-07-28.md) for details.
 
 Version `2026-07-28` removes the `initialize` handshake and the `Mcp-Session-Id` protocol session. You don't open a session before calling a tool: each request includes the protocol version and client capabilities, and a client can call `server/discover` first to learn what a server supports. Applications can still keep their own state; MCP just doesn't require the protocol to carry it. Lessons that deliberately keep older behavior label it as legacy.
 
@@ -89,7 +89,7 @@ Times are approximate planning estimates, not measured durations, and exclude se
 | 00 | Introduction to MCP | Overview of the Model Context Protocol and its significance in AI pipelines | [Read more](./00-Introduction/README.md) | Beginner | 20–40 min |
 | 0.1 | MCP glossary | Plain-language definitions of hosts, clients, servers, discovery, authorization, and other core terms | [Glossary](./00-Introduction/glossary.md) | Beginner | Reference |
 | 01 | Core Concepts Explained | In-depth exploration of core MCP concepts | [Read more](./01-CoreConcepts/README.md) | Beginner | 20–40 min |
-| 1.1 | What's Changed in MCP (2026-07-28) | Stateless protocol, Extensions framework, and feature deprecations in the current specification | [Guide](./01-CoreConcepts/mcp-2026-07-28.md) | Beginner | 20–40 min |
+| 1.1 | What's Changed in MCP (2026-07-28) | Stateless protocol, Extensions framework, and feature deprecations in the current specification | [Guide](https://github.com/microsoft/mcp-for-beginners/blob/main/01-CoreConcepts/mcp-2026-07-28.md) | Beginner | 20–40 min |
 | 02 | Security in MCP | Security threats and best practices; enterprise checklists are optional | [Read more](./02-Security/README.md) | Beginner | 20–40 min |
 | 2.1 | CIMD and DCR Authorization | Compare preferred CIMD registration with deprecated DCR fallback using a protected MCP server | [Sample](./02-Security/samples/cimd-dcr-auth/README.md) | Advanced | 60–120 min |
 | 03 | Getting Started with MCP | Environment setup, basic servers/clients, integration | [Read more](./03-GettingStarted/README.md) | Beginner | Navigation |
