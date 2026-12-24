@@ -1,4 +1,4 @@
-mcp==2.3.0
+mcp==2.4.0
 pytest==9.2.0
 openai==3.68.0
 python-dotenv==1.2.4
