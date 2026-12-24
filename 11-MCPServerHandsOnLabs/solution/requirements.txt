@@ -1,4 +1,4 @@
-mcp==2.3.0
+mcp==2.4.0
 asyncpg==0.32.0
 azure-identity==1.27.1
 azure-core==1.41.0
